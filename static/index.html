@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Folio — Document Chat</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234285F4'/%3E%3Cstop offset='55%25' stop-color='%230EA5E9'/%3E%3Cstop offset='100%25' stop-color='%2310B981'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M14 1C14.7 8.4 19.6 13.3 27 14C19.6 14.7 14.7 19.6 14 27C13.3 19.6 8.4 14.7 1 14C8.4 13.3 13.3 8.4 14 1Z'/%3E%3C/svg%3E" />
+  <meta name="description" content="A Gemini-style Retrieval-Augmented Generation chatbot with live source citations, document management, and chunk inspection." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Mobile backdrop -->
+    <div class="scrim" id="scrim" hidden></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat history and navigation">
+      <div class="sidebar-top">
+        <button class="icon-btn" id="sidebarCloseBtn" title="Toggle sidebar" aria-label="Toggle sidebar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="new-chat-btn" id="newChatBtn" title="Start a new chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span>New chat</span>
+        </button>
+      </div>
+
+      <div class="sidebar-search-wrap">
+        <svg class="sidebar-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="chatSearchInput" class="sidebar-search" placeholder="Search chats..." aria-label="Search chats" />
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-section-label">Recent</div>
+        <div class="chat-list" id="chatList" role="list"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-kb-card" id="sidebarKbBtn" type="button">
+          <div class="kb-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+          </div>
+          <div class="kb-card-meta">
+            <div class="kb-card-title">Knowledge Base</div>
+            <div class="kb-card-sub" id="sidebarKbSub">Loading sources...</div>
+          </div>
+          <svg class="kb-card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <div class="sidebar-bottom-row">
+          <button class="sidebar-action-btn" id="sidebarSettingsBtn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Settings</span>
+          </button>
+          <a class="sidebar-action-btn sidebar-logo-link" href="/logos" title="Download Folio logo pack">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+            <span>Logos</span>
+          </a>
+        </div>
+        <div class="sidebar-bottom-row sidebar-badge-row">
+          <span class="engine-badge" id="sidebarEngineBadge">Local RAG</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Canvas -->
+    <main class="main-area" id="mainArea">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="sidebarOpenBtn" title="Open sidebar" aria-label="Open sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+
+          <div class="brand-lockup">
+            <svg class="spark-logo" viewBox="0 0 28 28" aria-hidden="true">
+              <defs>
+                <linearGradient id="sparkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#4285F4"/>
+                  <stop offset="55%" stop-color="#0EA5E9"/>
+                  <stop offset="100%" stop-color="#10B981"/>
+                </linearGradient>
+              </defs>
+              <path fill="url(#sparkGrad)" d="M14 1C14.7 8.4 19.6 13.3 27 14C19.6 14.7 14.7 19.6 14 27C13.3 19.6 8.4 14.7 1 14C8.4 13.3 13.3 8.4 14 1Z"/>
+            </svg>
+            <div class="model-dropdown-wrap">
+              <button class="model-picker-btn" id="modelPickerBtn" aria-haspopup="menu" aria-expanded="false">
+                <span class="brand-name">Folio</span>
+                <span class="model-pill" id="activeModelLabel">Local Hybrid</span>
+                <svg class="chevron-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+              <div class="model-menu" id="modelMenu" role="menu" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="sources-toggle-btn" id="sourcesDrawerBtn" aria-label="Open sources and chunk inspector">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span class="sources-toggle-label">Sources</span>
+            <span class="sources-count-badge" id="activeDocsBadge">0</span>
+          </button>
+
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable chat viewport -->
+      <div class="chat-scroll" id="chatScroll">
+        <!-- Welcome Empty State -->
+        <section class="welcome-view" id="welcomeView" aria-label="Get started">
+          <div class="welcome-inner">
+            <h1 class="welcome-title">Ask your documents</h1>
+            <p class="welcome-subtitle">
+              Upload PDFs, Markdown, CSV, JSON, or text files and get grounded answers with clickable citations.
+            </p>
+
+            <div class="prompt-grid" id="promptGrid">
+              <button class="prompt-card" type="button" data-prompt="How does the RAG ingestion and query pipeline work?">
+                <div class="prompt-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+                </div>
+                <span class="prompt-card-title">RAG architecture</span>
+                <span class="prompt-card-text">How do ingestion and hybrid retrieval work?</span>
+              </button>
+
+              <button class="prompt-card" type="button" data-prompt="What is the home-office equipment stipend and parental leave policy?">
+                <div class="prompt-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </div>
+                <span class="prompt-card-title">Remote work policy</span>
+                <span class="prompt-card-text">Equipment stipend &amp; parental leave details</span>
+              </button>
+
+              <button class="prompt-card" type="button" data-prompt="Compare the Starter, Pro, and Enterprise pricing plans and rate limits.">
+                <div class="prompt-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                </div>
+                <span class="prompt-card-title">Compare Orbit plans</span>
+                <span class="prompt-card-text">Pricing tiers, storage &amp; API rate limits</span>
+              </button>
+
+              <button class="prompt-card" type="button" data-prompt="What best practices improve RAG accuracy and citation quality?">
+                <div class="prompt-card-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </div>
+                <span class="prompt-card-title">Accuracy checklist</span>
+                <span class="prompt-card-text">Best practices for chunking, search &amp; evals</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Message Thread -->
+        <section class="messages-container" id="messagesContainer" aria-live="polite" hidden></section>
+      </div>
+
+      <!-- Floating Bottom Composer -->
+      <div class="composer-dock">
+        <div class="composer-shell" id="composerShell">
+          <div class="composer-chips" id="composerChips">
+            <button class="context-chip" id="composerDocsChip" type="button" title="Manage active documents">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span id="composerDocsText">3 docs active</span>
+            </button>
+            <button class="context-chip subtle" id="composerModeChip" type="button" title="Open engine settings">
+              <span class="status-dot" id="composerModeDot"></span>
+              <span id="composerModeText">Local Hybrid RAG</span>
+            </button>
+          </div>
+
+          <div class="composer-row">
+            <input type="file" id="hiddenFileInput" multiple accept=".pdf,.md,.txt,.csv,.json" hidden />
+            <button class="composer-icon-btn" id="attachFileBtn" type="button" title="Upload documents (PDF, MD, TXT, CSV, JSON)" aria-label="Upload documents">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+
+            <textarea
+              id="promptInput"
+              class="composer-input"
+              rows="1"
+              placeholder="Ask anything about your documents..."
+              aria-label="Message input"
+            ></textarea>
+
+            <button class="send-btn" id="sendBtn" type="button" title="Send message" aria-label="Send message" disabled>
+              <svg class="icon-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>
+              <svg class="icon-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="composer-disclaimer">
+          Answers are grounded in your active documents. Click any <code>[1]</code> citation to verify the source passage.
+        </p>
+      </div>
+
+      <!-- Full-window drag & drop overlay -->
+      <div class="drop-overlay" id="dropOverlay" hidden>
+        <div class="drop-overlay-card">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <h3>Drop files to add to Knowledge Base</h3>
+          <p>Supports PDF, Markdown, TXT, CSV, and JSON (max 15 MB each)</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right Slide-Over Drawer: Documents & Chunk Inspector -->
+    <aside class="sources-drawer" id="sourcesDrawer" aria-label="Sources and Chunk Inspector" hidden>
+      <div class="drawer-header">
+        <div class="drawer-tabs" role="tablist">
+          <button class="drawer-tab active" data-tab="docs" role="tab" aria-selected="true" id="tabDocsBtn">Documents</button>
+          <button class="drawer-tab" data-tab="inspector" role="tab" aria-selected="false" id="tabInspectorBtn">Inspector</button>
+        </div>
+        <button class="icon-btn" id="closeDrawerBtn" title="Close drawer" aria-label="Close drawer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tab: Documents -->
+      <div class="drawer-panel" id="panelDocs" role="tabpanel">
+        <button class="upload-zone" id="drawerUploadBtn" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span class="upload-zone-title">Upload documents</span>
+          <span class="upload-zone-sub">PDF, MD, TXT, CSV, JSON &middot; up to 15 MB</span>
+        </button>
+
+        <div class="doc-list-header">
+          <span id="docSummaryLabel">0 documents</span>
+          <button class="text-link-btn" id="restoreSamplesBtn" type="button">Restore samples</button>
+        </div>
+
+        <div class="doc-list" id="docList"></div>
+      </div>
+
+      <!-- Tab: Chunk / Citation Inspector -->
+      <div class="drawer-panel" id="panelInspector" role="tabpanel" hidden>
+        <div class="inspector-meta" id="inspectorMeta">
+          Ask a question or click &ldquo;Chunks&rdquo; on any document to inspect retrieved passages and relevance scores.
+        </div>
+        <div class="chunk-list" id="chunkList"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="settingsTitle">Folio Engine Settings</h2>
+          <p class="modal-sub">Switch between zero-setup Local Hybrid RAG and live Gemini API streaming.</p>
+        </div>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="Close settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="setting-group">
+          <label class="setting-label">Generation Mode</label>
+          <div class="segmented-control" id="modeSegment">
+            <button type="button" class="seg-btn active" data-mode="local">Local Hybrid RAG</button>
+            <button type="button" class="seg-btn" data-mode="gemini">Gemini API</button>
+          </div>
+          <p class="setting-hint" id="modeHint">Runs 100% locally using BM25 + TF-IDF cosine retrieval with extractive citations.</p>
+        </div>
+
+        <div class="setting-group" id="geminiKeyGroup">
+          <div class="setting-label-row">
+            <label class="setting-label" for="apiKeyInput">Gemini API Key</label>
+            <span class="key-status-pill" id="keyStatusPill">Not set</span>
+          </div>
+          <div class="key-input-row">
+            <input type="password" id="apiKeyInput" class="text-input" placeholder="Paste GEMINI_API_KEY (kept in memory only)" autocomplete="off" />
+            <button type="button" class="secondary-btn" id="testKeyBtn">Test</button>
+          </div>
+          <div class="test-result" id="testKeyResult" hidden></div>
+          <p class="setting-hint">Stored only in server memory for this session. To persist across restarts, set <code>GEMINI_API_KEY</code> in <code>.env</code>.</p>
+        </div>
+
+        <div class="setting-row-2">
+          <div class="setting-group">
+            <label class="setting-label" for="modelSelect">Gemini Model</label>
+            <select id="modelSelect" class="select-input">
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash Lite (Fast)</option>
+              <option value="gemini-3-flash-preview">Gemini 3 Flash (Balanced)</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash (Pro Fast)</option>
+              <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (Reasoning)</option>
+            </select>
+          </div>
+          <div class="setting-group">
+            <label class="setting-label" for="topKRange">Top-K Chunks: <strong id="topKVal">5</strong></label>
+            <input type="range" id="topKRange" min="1" max="10" value="5" class="range-input" />
+          </div>
+        </div>
+
+        <div class="setting-row-2">
+          <div class="setting-group">
+            <label class="setting-label" for="chunkSizeRange">Chunk Size: <strong id="chunkSizeVal">650</strong> chars</label>
+            <input type="range" id="chunkSizeRange" min="300" max="1400" step="50" value="650" class="range-input" />
+          </div>
+          <div class="setting-group">
+            <label class="setting-label" for="chunkOverlapRange">Overlap: <strong id="chunkOverlapVal">100</strong> chars</label>
+            <input type="range" id="chunkOverlapRange" min="0" max="250" step="25" value="100" class="range-input" />
+          </div>
+        </div>
+
+        <div class="setting-toggles">
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">Strict Grounding</div>
+              <div class="toggle-sub">Refuse to answer if retrieved passages don&rsquo;t contain the fact.</div>
+            </div>
+            <input type="checkbox" id="strictGroundingToggle" checked />
+            <span class="switch-ui"></span>
+          </label>
+
+          <label class="toggle-row">
+            <div>
+              <div class="toggle-title">Use Gemini Embeddings</div>
+              <div class="toggle-sub">Upgrade retrieval with <code>gemini-embedding-001</code> vectors when a key is set.</div>
+            </div>
+            <input type="checkbox" id="geminiEmbeddingsToggle" />
+            <span class="switch-ui"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="secondary-btn" id="cancelSettingsBtn">Cancel</button>
+        <button type="button" class="primary-btn" id="saveSettingsBtn">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+.env
+.env.*
+data/
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.vercel/
+*.log
+static/logos/folio-logos-pack.zip
+Folio_Project_Summary.pdf
